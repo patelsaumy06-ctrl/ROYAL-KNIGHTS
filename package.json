@@ -6,11 +6,12 @@
   "scripts": {
     "dev": "vite",
     "dev:server": "cd server && node --watch index.js",
-    "build": "vite build",
+    "build": "vite build && node scripts/build-seo.mjs",
     "lint": "eslint .",
     "preview": "vite preview",
-    "predeploy": "npm run build",
-    "deploy": "gh-pages -d dist"
+    "predeploy": "npm run build && npm run test:seo",
+    "deploy": "firebase deploy --only hosting --project needlink-ai",
+    "test:seo": "node --test scripts/seo.test.mjs"
   },
   "dependencies": {
     "@googlemaps/js-api-loader": "^2.0.2",

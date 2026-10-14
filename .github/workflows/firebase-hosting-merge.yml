@@ -14,7 +14,11 @@ jobs:
       - run: echo "Checking if API Key exists" && [[ -n "${VITE_FIREBASE_API_KEY}" ]] && echo "Key is set" || echo "Key is EMPTY"
         env:
           VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
-      - run: npm ci && npm run build
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci && npm run build && npm run test:seo
         env:
           VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
           VITE_AUTH_DOMAIN: ${{ secrets.VITE_AUTH_DOMAIN }}

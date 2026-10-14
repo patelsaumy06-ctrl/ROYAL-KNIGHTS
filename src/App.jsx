@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, lazy, Suspense } from 'react';
 import { APIProvider } from '@vis.gl/react-google-maps';
 import { G } from './styles/theme';
 import { api } from './services/api';
@@ -17,27 +17,39 @@ import QuickActionMenu from './components/QuickActionMenu';
 import AIAssistant from './components/AIAssistant';
 import WalkthroughOverlay from './components/WalkthroughOverlay';
 import { AnimatePresence, motion } from 'framer-motion';
-import Landing from './pages/Landing';
-import Dashboard from './pages/Dashboard';
-import Insights from './pages/Insights';
-import Map from './pages/Map';
-import Upload from './pages/Upload';
-import Volunteers from './pages/Volunteers';
-import Tasks from './pages/Tasks';
-import Reports from './pages/Reports';
+const Landing = lazy(() => import('./pages/Landing'));
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const Insights = lazy(() => import('./pages/Insights'));
+const Map = lazy(() => import('./pages/Map'));
+const Upload = lazy(() => import('./pages/Upload'));
+const Volunteers = lazy(() => import('./pages/Volunteers'));
+const Tasks = lazy(() => import('./pages/Tasks'));
+const Reports = lazy(() => import('./pages/Reports'));
 import Auth from './pages/Auth';
-import CommunityNeeds from './pages/CommunityNeeds';
-import CrisisPipeline from './pages/CrisisPipeline';
+const CommunityNeeds = lazy(() => import('./pages/CommunityNeeds'));
+const CrisisPipeline = lazy(() => import('./pages/CrisisPipeline'));
 import EmergencyMode from './components/EmergencyMode';
 import { usePageSEO } from './hooks/usePageSEO';
+import { usePageRoute } from './hooks/usePageRoute';
+import NotFound from './components/NotFound';
 
 export default function App() {
-  const [page, setPage] = useState('landing');
+  const [page, setPage] = usePageRoute();
   const [navCtx, setNavCtx] = useState(null);
   const [ngo, setNgo] = useState(null);
 
+  useEffect(() => {
+    const clearHistoryContext = () => setNavCtx(null);
+    window.addEventListener('popstate', clearHistoryContext);
+    return () => window.removeEventListener('popstate', clearHistoryContext);
+  }, []);
+
   // Dynamic SEO meta and title synchronization on route/state change
-  usePageSEO(!ngo ? 'auth' : page);
+  usePageSEO(page);
+
+  useEffect(() => {
+    if (ngo && (page === 'portal' || page === 'signup')) setPage('landing', true);
+  }, [ngo, page, setPage]);
 
   const [showTour, setShowTour] = useState(false);
   const [emergency, setEmergency] = useState(false);
@@ -262,7 +274,7 @@ export default function App() {
     }
     localStorage.setItem('Needlink_current_ngo_email', account.email);
     setNgo(account);
-    setPage('landing');
+    if (page === 'portal' || page === 'signup') setPage('landing', true);
     const tourKey = `Needlink_tour_seen_${account.email}`;
     if (!localStorage.getItem(tourKey)) setShowTour(true);
   };
@@ -272,7 +284,7 @@ export default function App() {
     backendApi.clearToken();
     localStorage.removeItem('Needlink_current_ngo_email');
     setNgo(null);
-    setPage('landing');
+    setPage('portal');
     setShowTour(false);
     setEmergency(false);
     setManualEmergencyPauseUntil(0);
@@ -296,8 +308,10 @@ export default function App() {
     if (!isDesktop) setSidebarOpen(false);
   };
 
+  if (page === 'notFound') return <NotFound />;
+
   if (!ngo) {
-    return <Auth onLogin={handleLogin} />;
+    return <Auth onLogin={handleLogin} mode={page === 'signup' ? 'signup' : 'signin'} onModeChange={mode => setPage(mode === 'signup' ? 'signup' : 'portal')} />;
   }
 
   const pages = {
@@ -360,7 +374,7 @@ export default function App() {
           <main style={{ flex: 1, overflowY: 'auto', position: 'relative' }}>
             <AnimatePresence mode="wait">
               <motion.div key={page} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }} style={{ height: '100%' }}>
-                {pages[page]}
+                <Suspense fallback={<div role="status" style={{ padding: 24 }}>Loading page…</div>}>{pages[page] || pages.landing}</Suspense>
               </motion.div>
             </AnimatePresence>
           </main>

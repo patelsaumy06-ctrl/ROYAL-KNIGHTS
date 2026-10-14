@@ -118,7 +118,7 @@ git clone https://github.com/royal-knights/needlink-ai.git
 
 # Install dependencies
 cd needlink-ai
-npm install
+npm ci
 
 # Start the development server
 npm run dev
@@ -137,3 +137,25 @@ Built with purpose at the hackathon. We believe technology should work hardest f
 ## 📄 License
 
 MIT License — open to be built upon and adapted for real-world NGO use.
+
+## SEO build and Firebase deployment
+
+See [the implementation audit](SEO-AUDIT.md) and [changed files](CHANGED-FILES.md) for scope, evidence and remaining work.
+
+Use Node 24 and the existing production environment. Run:
+
+```sh
+npm ci
+npm run build
+npm run test:seo
+```
+
+The build creates route-specific HTML metadata and a static 404; page content remains client rendered. Keep the generated HTML and Firebase exact-route configuration together. The existing GitHub Firebase workflows now build and run SEO checks. For a manual release with an authenticated Firebase CLI, use `npm run deploy` (Hosting only, project `needlink-ai`). This replaces the old GitHub Pages deploy target.
+
+To validate HTTP behavior locally with the Firebase CLI:
+
+```sh
+firebase emulators:exec --only hosting --project demo-seo-check "node scripts/check-hosting.mjs"
+```
+
+Use the real environment for staging integration checks. Local audit fixtures and all environment files are excluded from the source deliverable.

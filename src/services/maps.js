@@ -1,6 +1,6 @@
 import { haversineKm } from "../utils/geo";
-// REPLACE WITH YOUR ACTUAL GOOGLE MAPS API KEY
-export const GOOGLE_MAPS_API_KEY = "YOUR_API_KEY_HERE";
+// Reads key from environment if present, falls back to placeholder
+export const GOOGLE_MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || "YOUR_API_KEY_HERE";
 
 /* ═══════════════════════════════════════════════════════
    DISTANCE MATRIX CACHE & HELPER
@@ -38,7 +38,7 @@ export async function getPreciseTravelTime(origin, destination, mode = 'DRIVING'
   const cacheKey = `${origin.lat},${origin.lng}|${destination.lat},${destination.lng}|${mode}`;
   if (distanceCache.has(cacheKey)) return distanceCache.get(cacheKey);
 
-  if (GOOGLE_MAPS_API_KEY === "YOUR_API_KEY_HERE") {
+  if (!GOOGLE_MAPS_API_KEY || GOOGLE_MAPS_API_KEY === "YOUR_API_KEY_HERE") {
     // Fallback to Haversine offline calculations
     const data = estimateOfflineMetrics(origin, destination);
     distanceCache.set(cacheKey, data);

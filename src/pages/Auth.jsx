@@ -5,6 +5,7 @@ import { loginUser, registerUser, loginAnonymously } from '../services/authServi
 import { doc, setDoc, getDoc } from 'firebase/firestore';
 import { db } from '../firebase';
 import { useMediaQuery } from '../hooks/useMediaQuery';
+import { navigateLink } from '../seo/routes';
 
 // NGO types list (no longer imported from api.js)
 export const NGO_TYPES = [
@@ -166,10 +167,10 @@ function SignIn({ onLogin, onGoSignUp }) {
           <form onSubmit={handleLogin}>
             {/* Email */}
             <div style={{ marginBottom: 20 }}>
-              <label style={{ fontSize: 13, fontWeight: 600, color: "#334155", display: "block", marginBottom: 8 }}>Email Address</label>
+              <label htmlFor="signin-email" style={{ fontSize: 13, fontWeight: 600, color: "#334155", display: "block", marginBottom: 8 }}>Email Address</label>
               <div style={{ position: "relative" }}>
                 <Mail size={17} color={focusField === "email" ? "#2563EB" : "#94A3B8"} style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }} />
-                <input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="your@ngo.org" required
+                <input id="signin-email" autoComplete="username" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="your@ngo.org" required
                   onFocus={() => setFocusField("email")} onBlur={() => setFocusField(null)}
                   style={{ width: "100%", padding: "13px 14px 13px 44px", border: `1.5px solid ${error ? "#FECACA" : focusField === "email" ? "#2563EB" : "#E2E8F0"}`, borderRadius: 12, fontSize: 14, fontFamily: "'Inter',sans-serif", color: "#0F172A", outline: "none", transition: "all 0.2s", background: error ? "#FEF2F2" : "#fff", boxShadow: focusField === "email" ? "0 0 0 4px rgba(37,99,235,0.08)" : "", minHeight: 48 }} />
               </div>
@@ -177,13 +178,13 @@ function SignIn({ onLogin, onGoSignUp }) {
 
             {/* Password */}
             <div style={{ marginBottom: 12 }}>
-              <label style={{ fontSize: 13, fontWeight: 600, color: "#334155", display: "block", marginBottom: 8 }}>Password</label>
+              <label htmlFor="signin-password" style={{ fontSize: 13, fontWeight: 600, color: "#334155", display: "block", marginBottom: 8 }}>Password</label>
               <div style={{ position: "relative" }}>
                 <Lock size={17} color={focusField === "pass" ? "#2563EB" : "#94A3B8"} style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }} />
-                <input type={showPwd ? "text" : "password"} value={password} onChange={e => setPassword(e.target.value)} placeholder="Enter your password" required
+                <input id="signin-password" autoComplete="current-password" type={showPwd ? "text" : "password"} value={password} onChange={e => setPassword(e.target.value)} placeholder="Enter your password" required
                   onFocus={() => setFocusField("pass")} onBlur={() => setFocusField(null)}
                   style={{ width: "100%", padding: "13px 44px 13px 44px", border: `1.5px solid ${error ? "#FECACA" : focusField === "pass" ? "#2563EB" : "#E2E8F0"}`, borderRadius: 12, fontSize: 14, fontFamily: "'Inter',sans-serif", color: "#0F172A", outline: "none", transition: "all 0.2s", background: error ? "#FEF2F2" : "#fff", boxShadow: focusField === "pass" ? "0 0 0 4px rgba(37,99,235,0.08)" : "", minHeight: 48 }} />
-                <button type="button" onClick={() => setShowPwd(s => !s)}
+                <button type="button" aria-label={showPwd ? 'Hide password' : 'Show password'} aria-pressed={showPwd} onClick={() => setShowPwd(s => !s)}
                   style={{ position: "absolute", right: 14, top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", color: "#94A3B8", padding: 4, display: "flex", minWidth: 28, minHeight: 28 }}>
                   {showPwd ? <EyeOff size={17} /> : <Eye size={17} />}
                 </button>
@@ -220,7 +221,7 @@ function SignIn({ onLogin, onGoSignUp }) {
 
           <div style={{ textAlign: "center", marginTop: 28, fontSize: 14, color: "#64748B" }}>
             Don't have an account?{" "}
-            <span onClick={onGoSignUp} style={{ color: "#2563EB", fontWeight: 700, cursor: "pointer" }}>Create one →</span>
+            <a href="/signup" onClick={e => navigateLink(e, onGoSignUp)} style={{ textDecoration: "none", color: "#2563EB", fontWeight: 700, cursor: "pointer" }}>Create one →</a>
           </div>
 
           {/* Demo hints panel — click to autofill, passwords shown only for demo convenience */}
@@ -308,7 +309,7 @@ function SignUp({ onSignedUp, onGoSignIn }) {
   });
 
   const eyeBtn = (show, setShow) => (
-    <button type="button" onClick={() => setShow(s => !s)}
+    <button type="button" aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show} onClick={() => setShow(s => !s)}
       style={{ position: "absolute", right: 12, top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", color: "#94A3B8", padding: 4, display: "flex" }}>
       {show ? <EyeOff size={16} /> : <Eye size={16} />}
     </button>
@@ -450,7 +451,7 @@ function SignUp({ onSignedUp, onGoSignIn }) {
 
           <div style={{ textAlign: "center", marginTop: 22, fontSize: 13, color: "#64748B" }}>
             Already have an account?{" "}
-            <span onClick={onGoSignIn} style={{ color: "#2563EB", fontWeight: 600, cursor: "pointer" }}>Sign in →</span>
+            <a href="/" onClick={e => navigateLink(e, onGoSignIn)} style={{ textDecoration: "none", color: "#2563EB", fontWeight: 600, cursor: "pointer" }}>Sign in →</a>
           </div>
         </div>
 
@@ -463,8 +464,8 @@ function SignUp({ onSignedUp, onGoSignIn }) {
 }
 
 // ─── MAIN EXPORT ─────────────────────────────────────────────────────────────
-export default function Auth({ onLogin }) {
-  const [mode, setMode] = useState('signin');
+export default function Auth({ onLogin, mode = 'signin', onModeChange }) {
+  const setMode = onModeChange;
 
   if (mode === 'signup') {
     return <SignUp onSignedUp={onLogin} onGoSignIn={() => setMode('signin')} />;

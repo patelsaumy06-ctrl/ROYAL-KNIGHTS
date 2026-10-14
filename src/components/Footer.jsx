@@ -1,3 +1,4 @@
+import { ROUTES, navigateLink } from '../seo/routes';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { Heart, Mail, ExternalLink } from 'lucide-react';
 
@@ -15,14 +16,15 @@ export default function Footer({ onNav }) {
   };
 
   const Link = ({ label, page }) => (
-    <span
+    <a
+      href={ROUTES[page]?.path || `/${page}`}
       style={linkStyle}
-      onClick={() => onNav?.(page)}
+      onClick={e => onNav && navigateLink(e, onNav, page)}
       onMouseEnter={(e) => (e.currentTarget.style.color = '#60A5FA')}
       onMouseLeave={(e) => (e.currentTarget.style.color = 'rgba(255,255,255,0.45)')}
     >
       {label}
-    </span>
+    </a>
   );
 
   return (

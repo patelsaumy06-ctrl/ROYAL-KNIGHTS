@@ -1,3 +1,4 @@
+import { ROUTES, navigateLink } from '../seo/routes';
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Home, LayoutDashboard, Search, Map, UploadCloud, Users, ListTodo, FileText, Bell, LogOut, Sparkles, HeartHandshake, Zap, X } from 'lucide-react';
@@ -83,8 +84,8 @@ export default function Sidebar({ active, onNav, ngo, onLogout, unreadCount = 0,
               const isHov = hovered === n.id;
               const Icon = n.icon;
               return (
-                <a key={n.id} href="#"
-                  onClick={e => { e.preventDefault(); onNav(n.id) }}
+                <a key={n.id} href={ROUTES[n.id]?.path || `/${n.id}`}
+                  onClick={e => navigateLink(e, onNav, n.id)}
                   onMouseEnter={() => setHovered(n.id)}
                   onMouseLeave={() => setHovered(null)}
                   style={{

@@ -12,10 +12,127 @@
       "**/.*",
       "**/node_modules/**"
     ],
+    "cleanUrls": false,
+    "headers": [
+      {
+        "regex": "^[/\\\\]assets[/\\\\].*$",
+        "headers": [
+          { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+        ]
+      }
+    ],
+    "trailingSlash": false,
+    "redirects": [
+      {
+        "regex": "^/auth/?$",
+        "destination": "/",
+        "type": 301
+      },
+      {
+        "regex": "^/index\\.html$",
+        "destination": "/",
+        "type": 301
+      },
+      {
+        "regex": "^/signup(?:\\.html/?|/)$",
+        "destination": "/signup",
+        "type": 301
+      },
+      {
+        "regex": "^/home(?:\\.html/?|/)$",
+        "destination": "/home",
+        "type": 301
+      },
+      {
+        "regex": "^/dashboard(?:\\.html/?|/)$",
+        "destination": "/dashboard",
+        "type": 301
+      },
+      {
+        "regex": "^/map(?:\\.html/?|/)$",
+        "destination": "/map",
+        "type": 301
+      },
+      {
+        "regex": "^/volunteers(?:\\.html/?|/)$",
+        "destination": "/volunteers",
+        "type": 301
+      },
+      {
+        "regex": "^/insights(?:\\.html/?|/)$",
+        "destination": "/insights",
+        "type": 301
+      },
+      {
+        "regex": "^/community-needs(?:\\.html/?|/)$",
+        "destination": "/community-needs",
+        "type": 301
+      },
+      {
+        "regex": "^/crisis-pipeline(?:\\.html/?|/)$",
+        "destination": "/crisis-pipeline",
+        "type": 301
+      },
+      {
+        "regex": "^/tasks(?:\\.html/?|/)$",
+        "destination": "/tasks",
+        "type": 301
+      },
+      {
+        "regex": "^/reports(?:\\.html/?|/)$",
+        "destination": "/reports",
+        "type": 301
+      },
+      {
+        "regex": "^/upload(?:\\.html/?|/)$",
+        "destination": "/upload",
+        "type": 301
+      }
+    ],
     "rewrites": [
       {
-        "source": "**",
-        "destination": "/index.html"
+        "destination": "/signup.html",
+        "source": "/signup"
+      },
+      {
+        "destination": "/home.html",
+        "source": "/home"
+      },
+      {
+        "destination": "/dashboard.html",
+        "source": "/dashboard"
+      },
+      {
+        "destination": "/map.html",
+        "source": "/map"
+      },
+      {
+        "destination": "/volunteers.html",
+        "source": "/volunteers"
+      },
+      {
+        "destination": "/insights.html",
+        "source": "/insights"
+      },
+      {
+        "destination": "/community-needs.html",
+        "source": "/community-needs"
+      },
+      {
+        "destination": "/crisis-pipeline.html",
+        "source": "/crisis-pipeline"
+      },
+      {
+        "destination": "/tasks.html",
+        "source": "/tasks"
+      },
+      {
+        "destination": "/reports.html",
+        "source": "/reports"
+      },
+      {
+        "destination": "/upload.html",
+        "source": "/upload"
       }
     ]
   }
