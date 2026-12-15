@@ -1,3 +1,4 @@
+import { demo } from '../../../services/demo';
 /**
  * Context-Aware Weight Adapter
  *
@@ -188,6 +189,7 @@ export function adaptWeightsForContext(task = {}, ctx = {}) {
  */
 export async function adaptWeightsViaLLM(task, crisisCtx = {}, apiBase = '', token = '') {
     const fallback = adaptWeightsForContext(task, crisisCtx);
+    if (demo.read()) return fallback;
 
     const prompt = `
 You are a crisis-response resource coordinator AI.

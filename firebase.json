@@ -17,7 +17,10 @@
       {
         "regex": "^[/\\\\]assets[/\\\\].*$",
         "headers": [
-          { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=31536000, immutable"
+          }
         ]
       }
     ],
@@ -36,6 +39,26 @@
       {
         "regex": "^/signup(?:\\.html/?|/)$",
         "destination": "/signup",
+        "type": 301
+      },
+      {
+        "regex": "^/about(?:\\.html/?|/)$",
+        "destination": "/about",
+        "type": 301
+      },
+      {
+        "regex": "^/privacy(?:\\.html/?|/)$",
+        "destination": "/privacy",
+        "type": 301
+      },
+      {
+        "regex": "^/terms(?:\\.html/?|/)$",
+        "destination": "/terms",
+        "type": 301
+      },
+      {
+        "regex": "^/notifications(?:\\.html/?|/)$",
+        "destination": "/notifications",
         "type": 301
       },
       {
@@ -93,6 +116,22 @@
       {
         "destination": "/signup.html",
         "source": "/signup"
+      },
+      {
+        "destination": "/about.html",
+        "source": "/about"
+      },
+      {
+        "destination": "/privacy.html",
+        "source": "/privacy"
+      },
+      {
+        "destination": "/terms.html",
+        "source": "/terms"
+      },
+      {
+        "destination": "/notifications.html",
+        "source": "/notifications"
       },
       {
         "destination": "/home.html",

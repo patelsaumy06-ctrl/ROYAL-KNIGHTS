@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { CONTACT_URL } from '../seo/routes';
 import { motion } from 'framer-motion';
 import {
   Users, MapPin, AlertTriangle, UploadCloud, CheckCircle, ArrowRight,
@@ -11,51 +11,21 @@ import Footer from '../components/Footer';
 /* ── Animation helpers ──────────────────────────────────────────────── */
 const ease = [0.16, 1, 0.3, 1];
 const fadeUp = (delay = 0) => ({
-  initial: { opacity: 0, y: 30 },
+  initial: { opacity: 0, y: 6 },
   animate: { opacity: 1, y: 0 },
-  transition: { duration: 0.7, delay, ease },
+  transition: { duration: 0.22, delay: Math.min(delay, 0.08), ease },
 });
 const fadeInView = (delay = 0) => ({
-  initial: { opacity: 0, y: 40 },
+  initial: { opacity: 0, y: 6 },
   whileInView: { opacity: 1, y: 0 },
   viewport: { once: true, margin: '-60px' },
-  transition: { duration: 0.7, delay, ease },
+  transition: { duration: 0.22, delay: Math.min(delay, 0.08), ease },
 });
 
-/* ── Animated counter ───────────────────────────────────────────────── */
-function AnimatedNumber({ value, suffix = '', prefix = '' }) {
-  const [display, setDisplay] = useState(0);
-  const ref = useRef(null);
-  const started = useRef(false);
-
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting && !started.current) {
-          started.current = true;
-          const num = parseInt(value.replace(/[^0-9]/g, ''), 10) || 0;
-          const duration = 1800;
-          const startTime = performance.now();
-          const animate = (now) => {
-            const progress = Math.min((now - startTime) / duration, 1);
-            const eased = 1 - Math.pow(1 - progress, 3);
-            setDisplay(Math.round(num * eased));
-            if (progress < 1) requestAnimationFrame(animate);
-          };
-          requestAnimationFrame(animate);
-        }
-      },
-      { threshold: 0.3 }
-    );
-    if (ref.current) observer.observe(ref.current);
-    return () => observer.disconnect();
-  }, [value]);
-
-  return <span ref={ref}>{prefix}{display.toLocaleString()}{suffix}</span>;
-}
-
 /* ── Main Landing ───────────────────────────────────────────────────── */
-export default function Landing({ onNav }) {
+export default function Landing({ onNav, needs, volunteers }) {
+  const completed = needs.filter(n => n.status === 'resolved').length;
+  const districts = new Set(needs.map(n => n.region).filter(Boolean)).size;
   const { isMobile, isTablet } = useMediaQuery();
 
   const features = [
@@ -84,9 +54,6 @@ export default function Landing({ onNav }) {
   return (
     <div style={{ minHeight: '100%', background: '#FAFCFF', position: 'relative', overflow: 'hidden' }}>
       {/* Background decorations */}
-      <div style={{ position: 'absolute', top: '-20%', left: '-10%', width: '60vw', height: '60vw', background: 'radial-gradient(circle, rgba(59,130,246,0.12) 0%, rgba(59,130,246,0) 70%)', borderRadius: '50%', filter: 'blur(80px)', zIndex: 0 }} />
-      <div style={{ position: 'absolute', top: '20%', right: '-20%', width: '70vw', height: '70vw', background: 'radial-gradient(circle, rgba(139,92,246,0.1) 0%, rgba(139,92,246,0) 70%)', borderRadius: '50%', filter: 'blur(100px)', zIndex: 0 }} />
-      <div style={{ position: 'absolute', bottom: '-10%', left: '20%', width: '50vw', height: '50vw', background: 'radial-gradient(circle, rgba(16,185,129,0.08) 0%, rgba(16,185,129,0) 70%)', borderRadius: '50%', filter: 'blur(80px)', zIndex: 0 }} />
       <div style={{ position: 'absolute', inset: 0, zIndex: 0, backgroundImage: 'linear-gradient(#E2E8F0 1px, transparent 1px), linear-gradient(90deg, #E2E8F0 1px, transparent 1px)', backgroundSize: '40px 40px', opacity: 0.4 }} />
 
       <div style={{ position: 'relative', zIndex: 1, maxWidth: 1280, margin: '0 auto', padding: isMobile ? '40px 16px 0' : isTablet ? '60px 24px 0' : '80px 32px 80px' }}>
@@ -127,11 +94,9 @@ export default function Landing({ onNav }) {
               style={{
                 background: 'linear-gradient(135deg, #2563EB, #4F46E5)', color: '#fff', border: 'none', borderRadius: 100,
                 padding: isMobile ? '16px 32px' : '18px 40px', fontSize: isMobile ? 15 : 16, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 10,
-                cursor: 'pointer', boxShadow: '0 20px 40px -10px rgba(37,99,235,0.6)', transition: 'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
+                cursor: 'pointer', boxShadow: '0 3px 8px #2563eb25', transition: 'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
                 fontFamily: "'DM Sans', sans-serif", width: isMobile ? '100%' : 'auto', justifyContent: 'center', minHeight: 52,
               }}
-              onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-4px) scale(1.02)'; e.currentTarget.style.boxShadow = '0 24px 48px -10px rgba(37,99,235,0.7)'; }}
-              onMouseLeave={(e) => { e.currentTarget.style.transform = 'translateY(0) scale(1)'; e.currentTarget.style.boxShadow = '0 20px 40px -10px rgba(37,99,235,0.6)'; }}
             >
               Start Managing Crises <ArrowRight size={22} />
             </button>
@@ -145,8 +110,6 @@ export default function Landing({ onNav }) {
                 boxShadow: '0 10px 20px -10px rgba(0,0,0,0.06)', backdropFilter: 'blur(12px)', transition: 'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
                 fontFamily: "'DM Sans', sans-serif", width: isMobile ? '100%' : 'auto', justifyContent: 'center', minHeight: 52,
               }}
-              onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-4px)'; e.currentTarget.style.background = '#fff'; }}
-              onMouseLeave={(e) => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.background = 'rgba(255,255,255,0.8)'; }}
             >
               Watch How It Works
             </button>
@@ -158,10 +121,10 @@ export default function Landing({ onNav }) {
           {...fadeInView(0)}
           style={{ textAlign: 'center', marginBottom: isMobile ? 48 : 80, padding: isMobile ? '0 8px' : 0 }}
         >
-          <div style={{ fontSize: 12, color: '#94A3B8', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '2px', marginBottom: 20 }}>
+          <div style={{ fontSize: 12, color: '#586983', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '2px', marginBottom: 20 }}>
             Trusted by humanitarian organizations across Gujarat
           </div>
-          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: isMobile ? 24 : 48, flexWrap: 'wrap', opacity: 0.4 }}>
+          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: isMobile ? 24 : 48, flexWrap: 'wrap', opacity: 0.92 }}>
             {['Gujarat Relief Network', 'Community Care Foundation', 'Disaster Response Initiative', 'Rural Health Alliance'].map((org) => (
               <div key={org} style={{ fontSize: isMobile ? 12 : 14, fontWeight: 700, color: '#475569', whiteSpace: 'nowrap', letterSpacing: '-0.01em' }}>{org}</div>
             ))}
@@ -174,7 +137,7 @@ export default function Landing({ onNav }) {
           style={{
             background: 'rgba(255,255,255,0.6)', border: '1px solid rgba(255,255,255,0.9)', backdropFilter: 'blur(24px)',
             borderRadius: isMobile ? 20 : 32, padding: isMobile ? '32px 20px' : '56px 48px', marginBottom: isMobile ? 48 : 80,
-            boxShadow: '0 20px 40px rgba(0,0,0,0.04)', position: 'relative', zIndex: 2,
+            boxShadow: '0 3px 8px #2563eb25', position: 'relative', zIndex: 2,
           }}
         >
           <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: isMobile ? 32 : 48, alignItems: 'center' }}>
@@ -198,8 +161,8 @@ export default function Landing({ onNav }) {
                 ].map((item) => (
                   <div key={item.label} style={{ flex: '1 1 120px', padding: 16, background: '#F8FAFC', borderRadius: 14, border: '1px solid #E2E8F0' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-                      <span style={{ fontSize: 13, color: '#94A3B8', textDecoration: 'line-through' }}>{item.before}</span>
-                      <ArrowRight size={12} color="#94A3B8" />
+                      <span style={{ fontSize: 13, color: '#586983', textDecoration: 'line-through' }}>{item.before}</span>
+                      <ArrowRight size={12} color="#586983" />
                       <span style={{ fontSize: 14, fontWeight: 800, color: '#2563EB' }}>{item.after}</span>
                     </div>
                     <div style={{ fontSize: 11, color: '#64748B', fontWeight: 600 }}>{item.label}</div>
@@ -216,7 +179,7 @@ export default function Landing({ onNav }) {
                   <div style={{ fontFamily: "'DM Sans', sans-serif", fontSize: isMobile ? 48 : 64, fontWeight: 800, color: '#fff', letterSpacing: '-0.04em', lineHeight: 1 }}>
                     90<span style={{ fontSize: isMobile ? 28 : 36, color: '#60A5FA' }}>%</span>
                   </div>
-                  <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.5)', marginTop: 8 }}>Faster crisis response time</div>
+                  <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.78)', marginTop: 8 }}>Faster crisis response time</div>
                   <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.3)', marginTop: 4 }}>compared to manual coordination</div>
                 </div>
               </div>
@@ -286,10 +249,9 @@ export default function Landing({ onNav }) {
               <motion.div
                 key={f.title}
                 {...fadeInView(i * 0.08)}
-                whileHover={!isMobile ? { y: -8, scale: 1.01, transition: { duration: 0.3, ease: 'easeOut' } } : {}}
                 style={{
                   background: 'rgba(255,255,255,0.6)', border: '1px solid rgba(255,255,255,0.7)', borderTop: `1px solid ${f.border}`, borderLeft: `1px solid ${f.border}`,
-                  borderRadius: isMobile ? 20 : 24, padding: isMobile ? 24 : 32, boxShadow: '0 12px 30px rgba(0,0,0,0.03), inset 0 0 0 1px rgba(255,255,255,0.5)',
+                  borderRadius: isMobile ? 20 : 24, padding: isMobile ? 24 : 32, boxShadow: '0 12px 30px rgba(0,0,0,0.03), inset 0 0 0 1px rgba(255,255,255,0.78)',
                   backdropFilter: 'blur(20px)', display: 'flex', flexDirection: 'column', cursor: 'default',
                 }}
               >
@@ -310,18 +272,18 @@ export default function Landing({ onNav }) {
             background: 'rgba(255,255,255,0.6)', border: '1px solid rgba(255,255,255,0.9)', backdropFilter: 'blur(24px)',
             borderRadius: isMobile ? 20 : 32, padding: isMobile ? '32px 16px' : '52px 32px',
             display: 'flex', justifyContent: 'space-around', flexWrap: 'wrap', gap: isMobile ? 20 : 30,
-            boxShadow: '0 20px 40px rgba(0,0,0,0.04)', marginBottom: isMobile ? 48 : 80, position: 'relative', zIndex: 2,
+            boxShadow: '0 3px 8px #2563eb25', marginBottom: isMobile ? 48 : 80, position: 'relative', zIndex: 2,
           }}
         >
           {[
-            ['1240', '+', 'Active Volunteers', '#2563EB'],
-            ['89', '%', 'Resolution Rate', '#10B981'],
-            ['342', '+', 'Needs Resolved', '#8B5CF6'],
-            ['28', '', 'Districts Covered', '#F59E0B'],
+            [volunteers.length, '', 'Volunteers', '#2563EB'],
+            [needs.length ? Math.round(completed * 100 / needs.length) : '—', needs.length ? '%' : '', 'Resolution Rate', '#047857'],
+            [completed, '', 'Needs Resolved', '#6440ce'],
+            [districts, '', 'Regions Covered', '#984b0a'],
           ].map(([n, suffix, l, c]) => (
             <div key={l} style={{ textAlign: 'center', padding: isMobile ? '0 8px' : '0 20px', flex: isMobile ? '1 1 40%' : '1 1 200px' }}>
               <div style={{ fontSize: isMobile ? 'clamp(28px, 6vw, 36px)' : 'clamp(36px, 4vw, 48px)', fontWeight: 800, color: c, fontFamily: "'DM Sans', sans-serif", letterSpacing: '-0.03em', marginBottom: 8 }}>
-                <AnimatedNumber value={n} suffix={suffix} />
+                {n.toLocaleString()}{suffix}
               </div>
               <div style={{ fontSize: isMobile ? 12 : 14, color: '#475569', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em' }}>{l}</div>
             </div>
@@ -376,12 +338,11 @@ export default function Landing({ onNav }) {
           }}
         >
           <div style={{ position: 'absolute', inset: 0, backgroundImage: 'linear-gradient(rgba(255,255,255,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,0.03) 1px,transparent 1px)', backgroundSize: '40px 40px' }} />
-          <div style={{ position: 'absolute', top: '-30%', right: '10%', width: '40%', height: '60%', background: 'radial-gradient(circle,rgba(37,99,235,0.2),transparent 70%)', borderRadius: '50%', filter: 'blur(60px)' }} />
           <div style={{ position: 'relative', zIndex: 1 }}>
             <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: isMobile ? 24 : 36, color: '#fff', marginBottom: 16, letterSpacing: '-0.02em' }}>
               Ready to Transform Your Crisis Response?
             </h2>
-            <p style={{ fontSize: isMobile ? 14 : 17, color: 'rgba(255,255,255,0.5)', maxWidth: 500, margin: '0 auto 32px', lineHeight: 1.7 }}>
+            <p style={{ fontSize: isMobile ? 14 : 17, color: 'rgba(255,255,255,0.78)', maxWidth: 500, margin: '0 auto 32px', lineHeight: 1.7 }}>
               Join NGOs across Gujarat who are using AI to respond faster, coordinate better, and save more lives.
             </p>
             <div style={{ display: 'flex', justifyContent: 'center', gap: 16, flexDirection: isMobile ? 'column' : 'row', padding: isMobile ? '0 12px' : 0 }}>
@@ -390,25 +351,23 @@ export default function Landing({ onNav }) {
                 style={{
                   background: 'linear-gradient(135deg, #2563EB, #4F46E5)', color: '#fff', border: 'none', borderRadius: 100,
                   padding: '16px 36px', fontSize: 15, fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 10,
-                  boxShadow: '0 16px 40px -10px rgba(37,99,235,0.5)', fontFamily: "'DM Sans', sans-serif", transition: 'all 0.3s', minHeight: 52,
+                  boxShadow: '0 3px 8px #2563eb25', fontFamily: "'DM Sans', sans-serif", transition: 'background-color 150ms', minHeight: 52,
                 }}
-                onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-3px)'; }}
-                onMouseLeave={(e) => { e.currentTarget.style.transform = 'translateY(0)'; }}
               >
-                Create Free Account <ArrowRight size={18} />
+                Open dashboard <ArrowRight size={18} />
               </button>
-              <button
-                onClick={() => onNav('contact')}
+              <a
+                href={CONTACT_URL} target="_blank" rel="noopener noreferrer"
                 style={{
                   background: 'rgba(255,255,255,0.06)', color: '#fff', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 100,
-                  padding: '16px 36px', fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: "'DM Sans', sans-serif",
-                  transition: 'all 0.3s', minHeight: 52,
+                  display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '16px 36px', fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: "'DM Sans', sans-serif",
+                  transition: 'background-color 150ms', minHeight: 52,
                 }}
                 onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.1)'; }}
                 onMouseLeave={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.06)'; }}
               >
-                Schedule a Demo
-              </button>
+                Request a demo
+              </a>
             </div>
           </div>
         </motion.section>

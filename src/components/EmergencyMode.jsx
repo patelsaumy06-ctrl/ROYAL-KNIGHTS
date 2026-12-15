@@ -126,17 +126,14 @@ export default function EmergencyMode({
         type="button"
         onClick={phase === 'active' ? () => setPanelOpen((p) => !p) : handleActivate}
         disabled={phase === 'loading'}
-        whileHover={phase === 'loading' ? {} : { scale: 1.015 }}
-        whileTap={phase === 'loading' ? {} : { scale: 0.985 }}
-        className={phase === 'idle' ? 'emergency-pulse-btn' : ''}
         style={{
           width: '100%',
-          padding: isMobile ? '18px 20px' : '22px 32px',
-          borderRadius: 18,
+          padding: isMobile ? '12px 14px' : '13px 18px',
+          borderRadius: 12,
           border: phase === 'active'
             ? '2px solid rgba(239,68,68,0.6)'
             : '2px solid rgba(239,68,68,0.3)',
-          fontSize: isMobile ? 15 : 17,
+          fontSize: isMobile ? 14 : 15,
           fontWeight: 800,
           fontFamily: "'Inter', system-ui, sans-serif",
           cursor: phase === 'loading' ? 'wait' : 'pointer',
@@ -144,22 +141,13 @@ export default function EmergencyMode({
           alignItems: 'center',
           justifyContent: 'center',
           gap: 12,
-          color: '#fff',
-          letterSpacing: '0.04em',
-          textTransform: 'uppercase',
+          color: phase === 'idle' ? '#ae2424' : '#fff',
+          letterSpacing: '0.01em',
+          textTransform: 'none',
           position: 'relative',
           overflow: 'hidden',
-          background: phase === 'active'
-            ? 'linear-gradient(135deg, #991B1B, #DC2626)'
-            : phase === 'loading'
-              ? 'linear-gradient(135deg, #92400E, #B45309)'
-              : 'linear-gradient(135deg, #DC2626 0%, #EA580C 50%, #F97316 100%)',
-          boxShadow: phase === 'active'
-            ? '0 0 40px rgba(239,68,68,0.4), 0 0 80px rgba(239,68,68,0.15)'
-            : phase === 'loading'
-              ? '0 8px 30px rgba(180,83,9,0.4)'
-              : '0 0 30px rgba(239,68,68,0.35), 0 8px 32px rgba(234,88,12,0.25)',
-          transition: 'background 0.4s ease, box-shadow 0.4s ease',
+          background: phase === 'idle' ? '#fff5f5' : phase === 'loading' ? '#93400e' : '#b91c1c',
+          transition: 'background-color 150ms',
         }}
       >
         {/* Ripple on click */}
@@ -182,7 +170,7 @@ export default function EmergencyMode({
         {phase === 'active' && (
           <motion.div
             animate={{ opacity: [1, 0.3, 1] }}
-            transition={{ duration: 1, repeat: Infinity }}
+            transition={{ duration: 1, repeat: 0 }}
             style={{ width: 10, height: 10, borderRadius: '50%', background: '#F87171', flexShrink: 0 }}
           />
         )}
@@ -191,8 +179,8 @@ export default function EmergencyMode({
 
         <span>
           {phase === 'loading' && 'Analyzing situation…'}
-          {phase === 'active' && 'EMERGENCY ACTIVE'}
-          {phase === 'idle' && 'ACTIVATE EMERGENCY RESPONSE'}
+          {phase === 'active' && 'Emergency active'}
+          {phase === 'idle' && 'Activate emergency response'}
         </span>
 
         {phase === 'active' && (panelOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />)}
@@ -205,7 +193,7 @@ export default function EmergencyMode({
           style={{
             marginTop: 10, padding: '10px 16px', borderRadius: 12,
             background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.3)',
-            color: '#FCA5A5', fontSize: 13, fontWeight: 500,
+            color: '#b91c1c', fontSize: 13, fontWeight: 500,
             display: 'flex', alignItems: 'center', gap: 8,
           }}
         >
@@ -232,7 +220,7 @@ export default function EmergencyMode({
               {/* Top bar accent */}
               <div style={{
                 height: 4, background: 'linear-gradient(90deg, #EF4444, #F97316, #EF4444)',
-                backgroundSize: '200% 100%', animation: 'emergencyBarShift 2s linear infinite',
+                backgroundSize: '200% 100%', animation: 'none',
               }} />
 
               {/* Header */}
@@ -242,7 +230,7 @@ export default function EmergencyMode({
                 display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10,
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <motion.div animate={{ rotate: [0, 15, -15, 0] }} transition={{ duration: 0.8, repeat: Infinity, repeatDelay: 2 }}>
+                  <motion.div animate={{ rotate: [0, 15, -15, 0] }} transition={{ duration: 0.8, repeat: 0, repeatDelay: 2 }}>
                     <Siren size={20} color="#F87171" />
                   </motion.div>
                   <div>
@@ -368,7 +356,7 @@ export default function EmergencyMode({
                       }}>
                         <motion.div
                           animate={z.severity === 'critical' ? { scale: [1, 1.3, 1], opacity: [1, 0.5, 1] } : {}}
-                          transition={{ duration: 1.5, repeat: Infinity }}
+                          transition={{ duration: 1.5, repeat: 0 }}
                           style={{
                             width: 10, height: 10, borderRadius: '50%', background: z.color || '#F59E0B', flexShrink: 0,
                             boxShadow: `0 0 8px ${z.color || '#F59E0B'}`,

@@ -1,3 +1,4 @@
+import { demo } from '../../../services/demo';
 /**
  * Matching Engine — AI-Augmented Volunteer-to-Task Matching
  *
@@ -186,7 +187,7 @@ export function rankVolunteersForTask(task, volunteers = [], options = {}) {
  * @returns {Promise<{ reranked: Array, llmRationale: string, source: 'llm'|'algorithm' }>}
  */
 export async function llmRerank(task, topCandidates, weightMeta, apiBase = '', token = '') {
-  if (!topCandidates?.length) return { reranked: topCandidates, llmRationale: '', source: 'algorithm' };
+  if (demo.read() || !topCandidates?.length) return { reranked: topCandidates, llmRationale: '', source: 'algorithm' };
 
   const candidateSummaries = topCandidates.slice(0, 5).map((v, i) => ({
     rank: i + 1,

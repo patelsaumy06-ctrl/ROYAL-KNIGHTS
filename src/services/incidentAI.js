@@ -1,4 +1,6 @@
+import { demo } from './demo';
 export async function analyzeIncidentReport(reportText, options = {}) {
+  if (demo.read()) throw new Error("Sign in to analyse reports with AI.");
   const response = await fetch("/api/ai/incident-analyze", {
     method: "POST",
     headers: { "Content-Type": "application/json" },

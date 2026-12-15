@@ -1,3 +1,4 @@
+import { demo } from './demo';
 /**
  * Thin HTTP client for the secure backend API.
  *
@@ -185,7 +186,7 @@ async function simulateBackendResponse(path, options) {
 
 async function request(path, options = {}) {
   // If deployed to GH Pages (PROD but no API_URL), short-circuit to prevent 405 Method Not Allowed
-  if (isStaticDemo) {
+  if (demo.read() || isStaticDemo) {
     if (path !== '/api/health') {
       console.log(`[Demo/Static Mode] Simulating backend API call: ${path}`);
     }

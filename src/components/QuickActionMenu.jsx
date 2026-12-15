@@ -16,7 +16,7 @@ export default function QuickActionMenu({ onAction, isMobile = false }) {
   ];
 
   return (
-    <div style={{ position: "fixed", bottom: isMobile ? 20 : 40, right: isMobile ? 16 : 40, zIndex: 1000 }}>
+    <div style={{ position: "fixed", bottom: isMobile ? "calc(8px + env(safe-area-inset-bottom))" : 32, right: isMobile ? 14 : 32, zIndex: 1000 }}>
       {/* Background Overlay */}
       <AnimatePresence>
         {isOpen && (
@@ -64,18 +64,15 @@ export default function QuickActionMenu({ onAction, isMobile = false }) {
 
       <motion.button
         onClick={toggle}
-        whileHover={{ scale: 1.05, boxShadow: "0 20px 30px rgba(37,99,235,0.4)" }}
-        whileTap={{ scale: 0.95 }}
         aria-label="Quick actions menu"
         style={{
-          width: isMobile ? 52 : 64, height: isMobile ? 52 : 64, borderRadius: "50%", background: "linear-gradient(135deg, #2563EB, #4F46E5)", color: "#fff",
+          width: isMobile ? "calc(50vw - 20px)" : 56, height: isMobile ? 44 : 56, borderRadius: isMobile ? 10 : "50%", gap: 8, fontSize: 14, fontWeight: 600, background: "linear-gradient(135deg, #2563EB, #4F46E5)", color: "#fff",
           border: "none", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer",
-          boxShadow: "0 10px 25px rgba(37,99,235,0.3)", zIndex: 10
+          boxShadow: "0 2px 6px rgba(37,99,235,0.14)", zIndex: 10
         }}
       >
-        <motion.div animate={{ rotate: isOpen ? 135 : 0 }} transition={{ type: "spring", stiffness: 300, damping: 20 }}>
-          {isOpen ? <X size={isMobile ? 22 : 28} /> : <Plus size={isMobile ? 22 : 28} />}
-        </motion.div>
+        {isOpen ? <X size={isMobile ? 22 : 28} /> : <Plus size={isMobile ? 22 : 28} />}
+        {isMobile && (isOpen ? "Close" : "Quick actions")}
       </motion.button>
     </div>
   );

@@ -6,20 +6,16 @@ import {
 } from '../core';
 
 const normalize = (value) => String(value || '').trim().toLowerCase();
-const FINGERPRINT_LIMIT = 120;
 let lastSnapshotCache = { key: '', value: null };
 
 const buildFingerprint = (needs = [], notifications = [], volunteers = [], smartMode = false) => {
   const needsKey = needs
-    .slice(0, FINGERPRINT_LIMIT)
-    .map((item) => `${item.id}:${item.status}:${item.priority}:${item.assigned}:${item.volunteers}`)
+    .map((item) => `${item.id}:${item.category}:${item.region}:${item.location}:${item.status}:${item.priority}:${item.assigned}:${item.volunteers}`)
     .join('|');
   const notificationsKey = notifications
-    .slice(0, FINGERPRINT_LIMIT)
     .map((item) => `${item.id}:${item.read ? 1 : 0}:${item.type}`)
     .join('|');
   const volunteersKey = volunteers
-    .slice(0, FINGERPRINT_LIMIT)
     .map((item) => `${item.id}:${item.available ? 1 : 0}:${item.tasks}:${item.rating}`)
     .join('|');
   return `${smartMode ? 1 : 0}#${needs.length}#${notifications.length}#${volunteers.length}#${needsKey}#${notificationsKey}#${volunteersKey}`;

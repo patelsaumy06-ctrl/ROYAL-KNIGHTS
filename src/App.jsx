@@ -1,6 +1,8 @@
-import { useState, useEffect, useCallback, useMemo, lazy, Suspense } from 'react';
+import Info from './pages/Info';
+import { demo } from './services/demo';
+import { useSyncExternalStore, useState, useEffect, useCallback, useMemo, lazy, Suspense } from 'react';
 import { APIProvider } from '@vis.gl/react-google-maps';
-import { G } from './styles/theme';
+import { G, css } from './styles/theme';
 import { api } from './services/api';
 import { backendApi } from './services/backendApi';
 import { useNgoRealtimeData } from './hooks/useNgoRealtimeData';
@@ -10,7 +12,7 @@ import { GOOGLE_MAPS_API_KEY } from './services/maps';
 import { calculateRiskScore } from './core';
 import { buildIntelligenceSnapshot } from './services/intelligence';
 import { fetchWeather, FALLBACK_WEATHER, DEFAULT_WEATHER_COORDS } from './services/weather';
-import { onAuthChange } from './services/authService';
+import { logoutUser, onAuthChange } from './services/authService';
 import Sidebar from './components/Sidebar';
 import TopBar from './components/TopBar';
 import QuickActionMenu from './components/QuickActionMenu';
@@ -32,6 +34,22 @@ import EmergencyMode from './components/EmergencyMode';
 import { usePageSEO } from './hooks/usePageSEO';
 import { usePageRoute } from './hooks/usePageRoute';
 import NotFound from './components/NotFound';
+
+const defaultIntelligence = {
+  predictions: [],
+  prioritizedTasks: [],
+  recommendations: [],
+  hotspotList: [],
+  impact: {
+    peopleHelped: 0,
+    tasksCompleted: 0,
+    activeTasks: 0,
+    responseTimeImprovementPct: 0,
+    resourceDistributionEfficiencyPct: 0,
+    volunteerUtilizationPct: 0,
+  },
+  impactTrend: [],
+};
 
 export default function App() {
   const [page, setPage] = usePageRoute();
@@ -59,31 +77,22 @@ export default function App() {
   const [riskModel, setRiskModel] = useState({ score: 0, level: 'stable', autoEmergency: false });
   const [realWeather, setRealWeather] = useState(FALLBACK_WEATHER);
   const [weatherLoading, setWeatherLoading] = useState(false);
-  const [volunteers, setVolunteers] = useState([]);
+  const [members, setVolunteers] = useState([]);
+  const sample = useSyncExternalStore(demo.subscribe, demo.read);
+  const volunteers = sample?.volunteers ?? members;
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { isMobile, isTablet, isDesktop } = useMediaQuery();
-  const defaultIntelligence = {
-    predictions: [],
-    prioritizedTasks: [],
-    recommendations: [],
-    hotspotList: [],
-    impact: {
-      peopleHelped: 0,
-      tasksCompleted: 0,
-      activeTasks: 0,
-      responseTimeImprovementPct: 0,
-      resourceDistributionEfficiencyPct: 0,
-      volunteerUtilizationPct: 0,
-    },
-    impactTrend: [],
-  };
   const [aiSnapshot, setAiSnapshot] = useState({
     leadMessage: 'Monitoring incoming reports.',
     deployMessage: 'No urgent deployment recommended yet.',
     confidence: 70,
     riskScore: 0,
   });
-  const { needs: liveNeeds, notifications: liveNotifications, unreadCount } = useNgoRealtimeData(ngo?.email);
+  const realEmail = ngo?.demo ? undefined : ngo?.email;
+  const live = useNgoRealtimeData(realEmail);
+  const liveNeeds = sample?.needs ?? live.needs;
+  const liveNotifications = sample?.notifications ?? live.notifications;
+  const unreadCount = sample ? sample.notifications.filter(n => !n.read).length : live.unreadCount;
 
   // Close sidebar on resize to desktop
   useEffect(() => {
@@ -160,10 +169,19 @@ export default function App() {
       .finally(() => setWeatherLoading(false));
 
     // Restore Firebase Auth session & token on page load/refresh
+    let restoring = true;
     const unsubscribe = onAuthChange(async (user) => {
-      if (user) {
+      const initial = restoring;
+      restoring = false;
+      if (demo.read()) return;
+      if (!user) {
+        api.setAccount(null);
+        backendApi.clearToken();
+        setNgo(null);
+      } else if (initial) {
         try {
           const token = await user.getIdToken();
+          if (demo.read()) return;
           backendApi.setToken(token);
           const email = user.email || `guest_${user.uid.substring(0, 5)}@Needlink.org`;
           api.setAccount(email);
@@ -180,7 +198,7 @@ export default function App() {
       }
     });
 
-    return () => unsubscribe();
+    return () => unsubscribe?.();
   }, []);
 
   useEffect(() => {
@@ -218,19 +236,19 @@ export default function App() {
   }, [ngo, realtimeSimEnabled, evaluateEmergency]);
 
   const { isOnline, cachedNeeds } = useOfflineSync({
-    ngoEmail: ngo?.email,
+    ngoEmail: realEmail,
     needs: liveNeeds,
     onReconnectSync: async () => {
       await evaluateEmergency();
     },
   });
 
-  const effectiveNeeds = liveNeeds.length ? liveNeeds : cachedNeeds;
+  const effectiveNeeds = isOnline || ngo?.demo || liveNeeds.length ? liveNeeds : cachedNeeds;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const stableNeeds = useMemo(() => effectiveNeeds, [JSON.stringify(effectiveNeeds)]);
 
   useEffect(() => {
-    if (!ngo) {
+    if (!ngo || ngo.demo) {
       setVolunteers([]);
       return undefined;
     }
@@ -246,7 +264,7 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, [ngo]);
+  }, [ngo, page, stableNeeds]);
 
   const intelligence = useMemo(() => {
     if (!ngo) return defaultIntelligence;
@@ -260,18 +278,13 @@ export default function App() {
 
   const handleLogin = async (account) => {
     api.setAccount(account.email);
-    // Authenticate with backend:
-    // 1. Try Firebase ID token first (works for all Firebase users)
-    // 2. Fall back to password login (works for hardcoded demo accounts)
-    try {
-      if (account.firebaseIdToken) {
-        backendApi.setToken(account.firebaseIdToken);
-      } else if (account.password) {
-        await backendApi.login(account.email, account.password);
-      }
-    } catch (e) {
-      console.warn('Backend auth unavailable — AI features may be limited:', e.message);
+    if (account.demo) {
+      setSmartMode(true);
+      setNgo(account);
+      setPage('dashboard', true);
+      return;
     }
+    backendApi.setToken(account.firebaseIdToken);
     localStorage.setItem('Needlink_current_ngo_email', account.email);
     setNgo(account);
     if (page === 'portal' || page === 'signup') setPage('landing', true);
@@ -279,10 +292,15 @@ export default function App() {
     if (!localStorage.getItem(tourKey)) setShowTour(true);
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    if (ngo?.demo) {
+      demo.close();
+    } else {
+      await logoutUser();
+      backendApi.clearToken();
+      localStorage.removeItem('Needlink_current_ngo_email');
+    }
     api.setAccount(null);
-    backendApi.clearToken();
-    localStorage.removeItem('Needlink_current_ngo_email');
     setNgo(null);
     setPage('portal');
     setShowTour(false);
@@ -310,13 +328,24 @@ export default function App() {
 
   if (page === 'notFound') return <NotFound />;
 
+  if (['privacy', 'terms', 'about'].includes(page)) {
+    return <Info page={page} signedIn={!!ngo} onNav={handleNav} />;
+  }
+
   if (!ngo) {
     return <Auth onLogin={handleLogin} mode={page === 'signup' ? 'signup' : 'signin'} onModeChange={mode => setPage(mode === 'signup' ? 'signup' : 'portal')} />;
   }
 
   const pages = {
-    landing: <Landing onNav={handleNav} />,
-    dashboard: <Dashboard onNav={handleNav} emergency={emergency} setEmergency={setEmergency} onDeactivateEmergency={handleDeactivateEmergency} evaluateEmergency={evaluateEmergency} riskScore={riskModel.score} aiInsight={aiSnapshot.leadMessage} needsOverride={stableNeeds} isMobile={isMobile} />,
+    notifications: <section style={{ padding: 24, color: G.t1 }}>
+      <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 16 }}>Alerts</h1>
+      {!liveNotifications.length && <p>No alerts to show.</p>}
+      {liveNotifications.map(item => <article key={item.id} style={css.card({ padding: 16, marginBottom: 10 })}>
+        <h2 style={{ fontWeight: 600 }}>{item.title}</h2><p style={{ color: G.t2 }}>{item.body}</p>
+      </article>)}
+    </section>,
+    landing: <Landing needs={stableNeeds} volunteers={volunteers} onNav={handleNav} />,
+    dashboard: <Dashboard volunteers={volunteers} intelligence={intelligence} onNav={handleNav} emergency={emergency} setEmergency={setEmergency} onDeactivateEmergency={handleDeactivateEmergency} evaluateEmergency={evaluateEmergency} riskScore={riskModel.score} needsOverride={stableNeeds} />,
     insights: <Insights onNav={handleNav} onEmergencyActivated={evaluateEmergency} intelligence={intelligence} smartMode={smartMode} />,
     map: <Map onNav={handleNav} initialTask={navCtx} emergency={emergency} riskScore={riskModel.score} needsOverride={effectiveNeeds} ngoEmail={ngo?.email} />,
     communityNeeds: <CommunityNeeds onNav={handleNav} intelligence={intelligence} />,
@@ -330,7 +359,7 @@ export default function App() {
 
   return (
     <APIProvider apiKey={GOOGLE_MAPS_API_KEY}>
-      <div style={{ display: 'flex', height: '100vh', width: '100vw', background: G.bg, fontFamily: "'Inter',sans-serif", overflow: 'hidden', boxShadow: emergency ? 'inset 0 0 0 2px rgba(239,68,68,0.4), inset 0 0 140px rgba(239,68,68,0.12)' : undefined }}>
+      <div style={{ display: 'flex', height: '100dvh', width: '100vw', background: G.bg, fontFamily: "'Inter',sans-serif", overflow: 'hidden', boxShadow: emergency ? 'inset 0 0 0 2px rgba(239,68,68,0.4), inset 0 0 140px rgba(239,68,68,0.12)' : undefined }}>
         {/* Sidebar backdrop for mobile */}
         {!isDesktop && (
           <div
@@ -354,12 +383,14 @@ export default function App() {
           flex: 1,
           display: 'flex',
           flexDirection: 'column',
-          height: '100vh',
+          height: '100dvh',
           width: isDesktop ? 'calc(100vw - 240px)' : '100vw',
           minWidth: 0,
         }}>
           <TopBar
             page={page}
+            needs={stableNeeds}
+            volunteers={volunteers}
             onNav={sidebarNav}
             ngo={ngo}
             unreadCount={unreadCount}
@@ -373,11 +404,12 @@ export default function App() {
           />
           <main style={{ flex: 1, overflowY: 'auto', position: 'relative' }}>
             <AnimatePresence mode="wait">
-              <motion.div key={page} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }} style={{ height: '100%' }}>
+              <motion.div key={page} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }} style={{ height: '100%' }}>
                 <Suspense fallback={<div role="status" style={{ padding: 24 }}>Loading page…</div>}>{pages[page] || pages.landing}</Suspense>
               </motion.div>
             </AnimatePresence>
           </main>
+          {isMobile && page !== 'landing' && <div aria-hidden style={{ background: 'white', flexShrink: 0, height: 'calc(60px + env(safe-area-inset-bottom))', borderTop: '1px solid ' + G.border }} />}
         </div>
         {(page !== 'landing' && page !== 'signin' && page !== 'signup') && (
           <>
@@ -397,7 +429,7 @@ export default function App() {
             />
             <AIAssistant emergency={emergency} riskScore={riskModel.score} aiSnapshot={aiSnapshot} isMobile={isMobile} weatherLoading={weatherLoading} />
             {!isOnline && (
-              <div style={{ position: 'fixed', right: isMobile ? 12 : 24, bottom: isMobile ? 12 : 24, padding: '8px 12px', borderRadius: 10, background: 'rgba(180,83,9,0.95)', color: '#fff', fontSize: 12, zIndex: 1200 }}>
+              <div style={{ position: 'fixed', right: isMobile ? 12 : 24, bottom: isMobile ? 68 : 24, padding: '8px 12px', borderRadius: 10, background: 'rgba(180,83,9,0.95)', color: '#fff', fontSize: 12, zIndex: 1200 }}>
                 Offline mode: showing cached crisis data
               </div>
             )}
@@ -416,5 +448,3 @@ export default function App() {
     </APIProvider>
   );
 }
-
-

@@ -1,3 +1,4 @@
+import { demo } from './demo';
 /**
  * Emergency Mode Service — Intelligent Response Orchestration
  *
@@ -322,8 +323,8 @@ export async function activateFullEmergencyMode() {
     allLogs.push(logEntry('API_DISPATCH', `Core emergency dispatched: ${apiResult?.volunteer?.name || 'N/A'}`));
 
     // Write emergency task to Firestore incidents subcollection so it appears on the Tasks page
-    const ngoEmail = localStorage.getItem('Needlink_current_ngo_email');
-    if (ngoEmail && apiResult?.need) {
+    const ngoEmail = api.currentEmail();
+    if (!demo.read() && ngoEmail && apiResult?.need) {
       try {
         const incidentData = {
           category: apiResult.need.category || 'Emergency Response',

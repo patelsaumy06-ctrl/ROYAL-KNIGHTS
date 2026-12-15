@@ -1,31 +1,32 @@
-import { ROUTES, navigateLink } from '../seo/routes';
+import BrandMark from './BrandMark';
+import { CONTACT_URL, ROUTES, navigateLink } from '../seo/routes';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { Heart, Mail, ExternalLink } from 'lucide-react';
 
+const linkStyle = {
+  fontSize: 13,
+  color: 'rgba(255,255,255,0.76)',
+  cursor: 'pointer',
+  transition: 'color 0.2s',
+  textDecoration: 'none',
+  display: 'block',
+  padding: '4px 0',
+};
+
+const Link = ({ label, page, onNav }) => (
+  <a
+    href={ROUTES[page]?.path || `/${page}`}
+    style={linkStyle}
+    onClick={e => onNav && navigateLink(e, onNav, page)}
+    onMouseEnter={(e) => (e.currentTarget.style.color = '#60A5FA')}
+    onMouseLeave={(e) => (e.currentTarget.style.color = 'rgba(255,255,255,0.76)')}
+  >
+    {label}
+  </a>
+);
+
 export default function Footer({ onNav }) {
   const { isMobile, isTablet } = useMediaQuery();
-
-  const linkStyle = {
-    fontSize: 13,
-    color: 'rgba(255,255,255,0.45)',
-    cursor: 'pointer',
-    transition: 'color 0.2s',
-    textDecoration: 'none',
-    display: 'block',
-    padding: '4px 0',
-  };
-
-  const Link = ({ label, page }) => (
-    <a
-      href={ROUTES[page]?.path || `/${page}`}
-      style={linkStyle}
-      onClick={e => onNav && navigateLink(e, onNav, page)}
-      onMouseEnter={(e) => (e.currentTarget.style.color = '#60A5FA')}
-      onMouseLeave={(e) => (e.currentTarget.style.color = 'rgba(255,255,255,0.45)')}
-    >
-      {label}
-    </a>
-  );
 
   return (
     <footer
@@ -74,20 +75,7 @@ export default function Footer({ onNav }) {
                 marginBottom: 16,
               }}
             >
-              <div
-                style={{
-                  width: 36,
-                  height: 36,
-                  borderRadius: 10,
-                  background: 'linear-gradient(135deg, #2563EB, #8B5CF6)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontSize: 18,
-                }}
-              >
-                🤝
-              </div>
+              <BrandMark size={36} />
               <span
                 style={{
                   fontFamily: "'Playfair Display', serif",
@@ -112,7 +100,7 @@ export default function Footer({ onNav }) {
             <p
               style={{
                 fontSize: 13,
-                color: 'rgba(255,255,255,0.4)',
+                color: 'rgba(255,255,255,0.76)',
                 lineHeight: 1.8,
                 maxWidth: 300,
               }}
@@ -136,11 +124,11 @@ export default function Footer({ onNav }) {
             >
               Platform
             </div>
-            <Link label="Dashboard" page="dashboard" />
-            <Link label="Crisis Map" page="map" />
-            <Link label="Tasks" page="tasks" />
-            <Link label="Volunteers" page="volunteers" />
-            <Link label="Reports" page="reports" />
+            <Link onNav={onNav} label="Dashboard" page="dashboard" />
+            <Link onNav={onNav} label="Crisis Map" page="map" />
+            <Link onNav={onNav} label="Tasks" page="tasks" />
+            <Link onNav={onNav} label="Volunteers" page="volunteers" />
+            <Link onNav={onNav} label="Reports" page="reports" />
           </div>
 
           {/* Company links */}
@@ -157,10 +145,10 @@ export default function Footer({ onNav }) {
             >
               Company
             </div>
-            <Link label="About" page="about" />
-            <Link label="Contact" page="contact" />
-            <Link label="Privacy Policy" page="privacy" />
-            <Link label="Terms of Service" page="terms" />
+            <Link onNav={onNav} label="About" page="about" />
+            <a href={CONTACT_URL} style={linkStyle} target="_blank" rel="noopener noreferrer">Contact</a>
+            <Link onNav={onNav} label="Privacy Policy" page="privacy" />
+            <Link onNav={onNav} label="Terms of Service" page="terms" />
           </div>
 
           {/* Connect */}
@@ -179,11 +167,10 @@ export default function Footer({ onNav }) {
             </div>
             <div style={{ display: 'flex', gap: 12, marginTop: 4 }}>
               {[
-                { icon: <Mail size={18} />, label: 'Email' },
-                { icon: <ExternalLink size={18} />, label: 'GitHub' },
-                { icon: <ExternalLink size={18} />, label: 'Twitter' },
+                { icon: <Mail size={18} />, label: 'Contact', href: CONTACT_URL },
+                { icon: <ExternalLink size={18} />, label: 'GitHub', href: 'https://github.com/patelsaumy06-ctrl/ROYAL-KNIGHTS' },
               ].map((s) => (
-                <div
+                <a href={s.href} target="_blank" rel="noopener noreferrer" aria-label={s.label}
                   key={s.label}
                   title={s.label}
                   style={{
@@ -195,7 +182,7 @@ export default function Footer({ onNav }) {
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    color: 'rgba(255,255,255,0.4)',
+                    color: 'rgba(255,255,255,0.76)',
                     cursor: 'pointer',
                     transition: 'all 0.2s',
                   }}
@@ -206,12 +193,12 @@ export default function Footer({ onNav }) {
                   }}
                   onMouseLeave={(e) => {
                     e.currentTarget.style.background = 'rgba(255,255,255,0.06)';
-                    e.currentTarget.style.color = 'rgba(255,255,255,0.4)';
+                    e.currentTarget.style.color = 'rgba(255,255,255,0.76)';
                     e.currentTarget.style.borderColor = 'rgba(255,255,255,0.08)';
                   }}
                 >
                   {s.icon}
-                </div>
+                </a>
               ))}
             </div>
           </div>

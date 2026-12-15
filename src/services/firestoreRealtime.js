@@ -1,3 +1,4 @@
+import { demo, DEMO_EMAIL } from './demo';
 import { db } from '../firebase';
 import {
   addDoc,
@@ -147,6 +148,11 @@ export const addNeed = async (email, needData) => {
       // Keep app compatibility fields while moving to incident schema.
       ...validation.sanitizedData,
     };
+    if (email === DEMO_EMAIL) {
+      const id = crypto.randomUUID();
+      demo.update({ needs: [{ ...payload, id, timestamp: new Date().toISOString() }, ...demo.read().needs] });
+      return id;
+    }
     const ref = await addDoc(ngoIncidentsCollection(email), payload);
     return ref.id;
   } catch (error) {
@@ -158,6 +164,10 @@ export const addNeed = async (email, needData) => {
 export const updateNeedStatus = async (email, needId, status) => {
   if (!email) throw new Error('Cannot update need without NGO email.');
   if (!needId) throw new Error('Need id is required to update status.');
+  if (email === DEMO_EMAIL) {
+    demo.update({ needs: demo.read().needs.map(n => String(n.id) === String(needId) ? { ...n, status } : n) });
+    return true;
+  }
   try {
     const ref = doc(db, 'ngos', email, 'incidents', needId);
     await updateDoc(ref, { status, updatedAt: serverTimestamp() });
@@ -171,6 +181,15 @@ export const updateNeedStatus = async (email, needId, status) => {
 export const deleteNeed = async (email, needId) => {
   if (!email) throw new Error('Cannot delete incident without NGO email.');
   if (!needId) throw new Error('Incident id is required for delete.');
+  if (email === DEMO_EMAIL) {
+    const { needs, volunteers } = demo.read();
+    demo.update({
+      needs: needs.filter(n => String(n.id) !== String(needId)),
+      volunteers: volunteers.map(v => String(v.assignedTaskId) === String(needId)
+        ? { ...v, available: true, assignedTaskId: null } : v),
+    });
+    return true;
+  }
   try {
     const ref = doc(db, 'ngos', email, 'incidents', needId);
     await deleteDoc(ref);
@@ -183,6 +202,7 @@ export const deleteNeed = async (email, needId) => {
 
 export const getAllIncidents = async (email, options = {}) => {
   if (!email) throw new Error('Cannot fetch incidents without NGO email.');
+  if (email === DEMO_EMAIL) return demo.read().needs;
   const snapshot = await getDocs(buildNeedsQuery(email, options));
   return mapDocs(snapshot);
 };

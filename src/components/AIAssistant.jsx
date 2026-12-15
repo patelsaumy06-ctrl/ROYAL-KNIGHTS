@@ -1,3 +1,4 @@
+import { demo } from '../services/demo';
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Sparkles, X, Send, Bot, User, Brain, ChevronDown, ChevronUp } from 'lucide-react';
@@ -136,6 +137,10 @@ export default function AIAssistant({ emergency, riskScore = 0, aiSnapshot, isMo
     const userMsg = input;
     setInput("");
     setMessages(prev => [...prev, { role: 'user', content: userMsg }]);
+    if (demo.read()) {
+      setMessages(prev => [...prev, { role: 'bot', content: buildModeAwareFallback(mode, userMsg) }]);
+      return;
+    }
     setIsTyping(true);
 
     const msgLower = userMsg.trim().toLowerCase();
@@ -392,20 +397,19 @@ export default function AIAssistant({ emergency, riskScore = 0, aiSnapshot, isMo
       {/* Floating Button */}
       <motion.button
         onClick={() => setIsOpen(true)}
-        whileHover={{ scale: 1.1, rotate: 5 }}
-        whileTap={{ scale: 0.9 }}
         aria-label="Open AI assistant"
         style={{
           position: 'fixed',
-          bottom: isMobile ? 80 : 112,
-          right: isMobile ? 16 : 32,
-          width: isMobile ? 48 : 56,
-          height: isMobile ? 48 : 56,
-          borderRadius: 18,
-          background: 'linear-gradient(135deg, #2563EB, #7C3AED)',
-          color: '#fff',
+          bottom: isMobile ? 'calc(8px + env(safe-area-inset-bottom))' : 100,
+          right: isMobile ? 'calc(50vw + 6px)' : 32,
+          width: isMobile ? 'calc(50vw - 20px)' : 56,
+          height: isMobile ? 44 : 56,
+          gap: 8, fontSize: 14, fontWeight: 600,
+          borderRadius: isMobile ? 10 : 18,
+          background: isMobile ? '#eef2ff' : '#4f46e5',
+          color: isMobile ? '#3342af' : '#fff',
           border: 'none',
-          boxShadow: '0 12px 32px rgba(37,99,235,0.4), inset 0 0 0 1px rgba(255,255,255,0.2)',
+          boxShadow: '0 2px 6px rgba(37,99,235,0.14)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -414,16 +418,7 @@ export default function AIAssistant({ emergency, riskScore = 0, aiSnapshot, isMo
         }}
       >
         <Sparkles size={isMobile ? 22 : 28} />
-        <motion.div
-          animate={{ scale: [1, 1.2, 1], opacity: [0, 0.5, 0] }}
-          transition={{ duration: 2, repeat: Infinity }}
-          style={{
-            position: 'absolute',
-            inset: -4,
-            borderRadius: 26,
-            border: '2px solid #6366F1'
-          }}
-        />
+        {isMobile && 'AI assistant'}
       </motion.button>
 
       {/* Chat Window */}

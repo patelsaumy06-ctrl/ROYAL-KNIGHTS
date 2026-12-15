@@ -13,6 +13,12 @@ const sameListFingerprint = (a, b) => {
     const right = b[i];
     if (
       left?.id !== right?.id ||
+      left?.category !== right?.category ||
+      left?.region !== right?.region ||
+      left?.location !== right?.location ||
+      left?.priority !== right?.priority ||
+      left?.volunteers !== right?.volunteers ||
+      left?.assigned !== right?.assigned ||
       left?.status !== right?.status ||
       left?.read !== right?.read ||
       left?.updatedAt !== right?.updatedAt
@@ -32,6 +38,8 @@ export function useNgoRealtimeData(email) {
 
   useEffect(() => {
     if (!email) {
+      lastNeedsRef.current = [];
+      lastNotificationsRef.current = [];
       setNeeds([]);
       setNotifications([]);
       setUnreadCount(0);

@@ -2,7 +2,13 @@
 export const SITE_URL = 'https://needlink-ai.web.app';
 export const SOCIAL_IMAGE = `${SITE_URL}/og-image.png`;
 
+export const CONTACT_URL = 'https://patelsaumy06-ctrl.github.io/portfolio/#contact';
+
 export const ROUTES = {
+  about: { path: '/about', title: 'About Needlink AI | NeedLink AI', description: 'See how Needlink AI helps community teams coordinate volunteers and track requests.' },
+  privacy: { path: '/privacy', title: 'Privacy Policy | NeedLink AI', description: 'Review the draft privacy policy for the Needlink AI workspace.' },
+  terms: { path: '/terms', title: 'Terms of Service | NeedLink AI', description: 'Review the draft terms for using Needlink AI.' },
+  notifications: { path: '/notifications', title: 'Alerts | NeedLink AI', description: 'View recent updates for your organisation.' },
   portal: { path: '/', title: 'NeedLink AI | NGO Community Intelligence Portal', description: 'Sign in to NeedLink AI, the community intelligence portal for NGOs coordinating humanitarian crisis response and volunteers.', indexable: true },
   signup: { path: '/signup', title: 'Create an NGO Account | NeedLink AI', description: 'Create your NGO account to access the NeedLink AI community intelligence platform.' },
   landing: { path: '/home', title: 'Platform Overview | NeedLink AI', description: 'Explore the NeedLink AI tools for community intelligence and humanitarian response. Sign in to access the platform.' },

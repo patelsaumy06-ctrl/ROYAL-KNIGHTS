@@ -12,9 +12,9 @@ export default function BarChart({data, height=160}) {
             contentStyle={{borderRadius: 8, border: `1px solid ${G.border}`, boxShadow: G.shadow, padding: 12, fontWeight: 600, fontSize: 12, color: G.t1}}
             itemStyle={{color: G.t2, fontSize: 12}}
           />
-          <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{fontSize: 10, fill: G.t3, fontWeight: 500}} dy={10} />
-          <YAxis axisLine={false} tickLine={false} tick={{fontSize: 10, fill: G.t3}} />
-          <Bar dataKey="value" radius={[6, 6, 0, 0]} barSize={32}>
+          <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{fontSize: 12, fill: G.t3, fontWeight: 500}} dy={10} />
+          <YAxis axisLine={false} tickLine={false} tick={{fontSize: 12, fill: G.t3}} />
+          <Bar isAnimationActive={false} dataKey="value" radius={[6, 6, 0, 0]} barSize={32}>
             {safeData?.map((entry, index) => (
               <Cell key={`cell-${index}`} fill={entry.color || G.blue} />
             ))}

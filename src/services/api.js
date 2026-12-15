@@ -1,3 +1,4 @@
+import { demo, DEMO_EMAIL } from './demo';
 import { db } from '../firebase';
 import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
 import { resolveNeedCoordinates } from '../data/gujaratPlaces';
@@ -88,7 +89,17 @@ const VOL_LOCATIONS = {
 
 const getNgoRef = () => doc(db, "ngos", _currentEmail);
 
+const saveChanges = (patch) => _currentEmail === DEMO_EMAIL
+  ? demo.update(patch)
+  : updateDoc(getNgoRef(), patch);
+
+function demoData() {
+  const data = demo.read();
+  return { ...data, chartData: computeDynamicChartData(data.needs, BLANK_DB().chartData) };
+}
+
 const fetchOrInitData = async () => {
+  if (_currentEmail === DEMO_EMAIL) return demoData();
   if (!_currentEmail) return BLANK_DB();
   if (_cache.has(_currentEmail)) return _cache.get(_currentEmail);
 
@@ -127,8 +138,12 @@ const fetchOrInitData = async () => {
 };
 
 export const api = {
-  setAccount: (email) => { _currentEmail = email; },
-  cached: () => _cache.get(_currentEmail) || null,
+  setAccount: (email) => {
+    if (email !== _currentEmail) _cache.delete(_currentEmail);
+    _currentEmail = email;
+  },
+  currentEmail: () => _currentEmail,
+  cached: () => _currentEmail === DEMO_EMAIL ? demoData() : _cache.get(_currentEmail) || null,
 
   getStats:         async () => { const d = await fetchOrInitData(); return d.stats         || BLANK_DB().stats; },
   getVolunteers: async () => {
@@ -141,6 +156,7 @@ export const api = {
   getChartData:     async () => { const d = await fetchOrInitData(); return d.chartData     || BLANK_DB().chartData; },
 
   getNeeds: async () => {
+    if (_currentEmail === DEMO_EMAIL) return demo.read().needs;
     if (_currentEmail) {
       try {
         const incidents = await getAllIncidents(_currentEmail);
@@ -212,7 +228,7 @@ export const api = {
     // ── Update need — try subcollection first (primary data source) ───
     let needUpdatedInSubcollection = false;
     let autoCompleted = false;
-    if (_currentEmail) {
+    if (_currentEmail && _currentEmail !== DEMO_EMAIL) {
       try {
         const needRef = doc(db, 'ngos', _currentEmail, 'incidents', strNeedId);
         const needSnap = await getDoc(needRef);
@@ -254,11 +270,11 @@ export const api = {
       });
       const chartData = computeDynamicChartData(needs, data.chartData);
       _cache.set(_currentEmail, { ...data, needs, volunteers, chartData });
-      await updateDoc(getNgoRef(), { needs, volunteers });
+      await saveChanges({ needs, volunteers });
     } else {
       // Only update volunteers in top-level doc (need was updated in subcollection)
       _cache.set(_currentEmail, { ...data, volunteers });
-      await updateDoc(getNgoRef(), { volunteers });
+      await saveChanges({ volunteers });
     }
 
     if (autoCompleted) {
@@ -284,7 +300,7 @@ export const api = {
 
     if (updated) {
       _cache.set(_currentEmail, { ...d, volunteers });
-      await updateDoc(getNgoRef(), { volunteers });
+      await saveChanges({ volunteers });
       console.info(`[freeVolunteersForTask] Freed volunteers assigned to task ${strTaskId}`);
     }
   },
@@ -293,7 +309,7 @@ export const api = {
     const data          = await fetchOrInitData();
     const notifications = data.notifications.map(n => n.id === id ? { ...n, read: true } : n);
     _cache.set(_currentEmail, { ...data, notifications });
-    await updateDoc(getNgoRef(), { notifications });
+    await saveChanges({ notifications });
     return true;
   },
 
@@ -301,7 +317,7 @@ export const api = {
     const data          = await fetchOrInitData();
     const notifications = data.notifications.map(n => ({ ...n, read: true }));
     _cache.set(_currentEmail, { ...data, notifications });
-    await updateDoc(getNgoRef(), { notifications });
+    await saveChanges({ notifications });
     return true;
   },
 
@@ -320,7 +336,7 @@ export const api = {
     };
     const chartData = computeDynamicChartData(needs, data.chartData);
     _cache.set(_currentEmail, { ...data, needs, stats, chartData });
-    await updateDoc(getNgoRef(), { needs, stats });
+    await saveChanges({ needs, stats });
     return true;
   },
 
@@ -339,7 +355,7 @@ export const api = {
     };
     const chartData = computeDynamicChartData(needs, data.chartData);
     _cache.set(_currentEmail, { ...data, needs, stats, chartData });
-    await updateDoc(getNgoRef(), { needs, stats, chartData });
+    await saveChanges({ needs, stats, chartData });
     return true;
   },
 
@@ -357,7 +373,7 @@ export const api = {
     const chartData     = computeDynamicChartData(needs, data.chartData);
     const notifications = [{ id: data.notifications.length + 1, type:"task", title:`Task Added: ${safeNeed.category}`, body:`New ${safeNeed.priority} task queued for ${safeNeed.region}.`, time:"Just now", read:false }, ...data.notifications];
     _cache.set(_currentEmail, { ...data, needs, stats, chartData, notifications });
-    await updateDoc(getNgoRef(), { needs, stats, notifications });
+    await saveChanges({ needs, stats, notifications });
     return safeNeed;
   },
 
@@ -370,7 +386,7 @@ export const api = {
     const stats        = { ...data.stats, volunteers: volunteers.length };
     const notifications = [{ id: data.notifications.length + 1, type:"info", title:`New Volunteer: ${safeVol.name} (${safeVol.skill})`, body:`Joined ${safeVol.region} volunteer pool.`, time:"Just now", read:false }, ...data.notifications];
     _cache.set(_currentEmail, { ...data, volunteers, stats, notifications });
-    await updateDoc(getNgoRef(), { volunteers, stats, notifications });
+    await saveChanges({ volunteers, stats, notifications });
     return { volunteers, stats };
   },
 
@@ -382,7 +398,7 @@ export const api = {
     const uploads       = [newUpload, ...data.uploads];
     const notifications = [newNotification, ...data.notifications];
     _cache.set(_currentEmail, { ...data, needs, stats, uploads, notifications, chartData });
-    await updateDoc(getNgoRef(), { needs, stats, uploads, notifications });
+    await saveChanges({ needs, stats, uploads, notifications });
     return uploads;
   },
 
@@ -423,7 +439,7 @@ export const api = {
     const notifications = [assignNotif, ...(data.notifications || [])];
 
     _cache.set(_currentEmail, { ...data, needs: allNeeds, volunteers: updatedVolunteers, notifications, stats, chartData });
-    await updateDoc(getNgoRef(), { needs: allNeeds, volunteers: updatedVolunteers, notifications, stats, chartData });
+    await saveChanges({ needs: allNeeds, volunteers: updatedVolunteers, notifications, stats, chartData });
     return { success: true, need: newNeed, volunteer: nearest, distanceKm: Number.isFinite(distanceKm) ? distanceKm : null };
   },
 
@@ -442,7 +458,7 @@ export const api = {
     const notifications   = [newNotification, ...data.notifications];
     const chartData       = computeDynamicChartData(needs, data.chartData);
     _cache.set(_currentEmail, { ...data, needs, stats, notifications, chartData });
-    await updateDoc(getNgoRef(), { needs, stats, notifications });
+    await saveChanges({ needs, stats, notifications });
     return { newNeed, newNotification };
   },
 };
